@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Machine Scenario Simulator — Industry 4.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;500;600;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #03080a;
+  --s1:       #050e12;
+  --s2:       #081519;
+  --s3:       #0b1c21;
+  --border:   #0d2a32;
+  --border2:  #072028;
+  --c1:       #00e5ff;  /* Machine 1 — cyan */
+  --c2:       #ff6b35;  /* Machine 2 — orange */
+  --c3:       #a8ff3e;  /* Machine 3 — lime */
+  --c1d:      rgba(0,229,255,0.08);
+  --c2d:      rgba(255,107,53,0.08);
+  --c3d:      rgba(168,255,62,0.08);
+  --c1b:      rgba(0,229,255,0.18);
+  --c2b:      rgba(255,107,53,0.18);
+  --c3b:      rgba(168,255,62,0.18);
+  --amber:    #ffb700;
+  --red:      #ff2244;
+  --text:     #e8f8ff;
+  --text2:    #7bbfcc;
+  --text3:    #3a7a8a;
+  --font:     'Oxanium', sans-serif;
+  --mono:     'Courier Prime', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+
+/* Animated background grid */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--border2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--border2) 1px,transparent 1px);
+  background-size:48px 48px;
+  animation:gridShift 20s linear infinite;
+  opacity:.5;pointer-events:none;z-index:0;
+}
+@keyframes gridShift{from{background-position:0 0}to{background-position:48px 48px}}
+
+.wrap{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:24px;}
+
+/* ── Header ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;padding:16px 24px;
+  background:var(--s1);border:1px solid var(--border);border-radius:6px;
+  animation:slideDown .6s ease;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.hdr-left{}
+.hdr-eyebrow{font-size:10px;color:#5a9aaa;letter-spacing:.2em;text-transform:uppercase;font-family:var(--mono);margin-bottom:6px;}
+.hdr-title{font-size:28px;font-weight:800;letter-spacing:.04em;line-height:1;}
+.hdr-title .h1{color:var(--c1);}
+.hdr-title .h2{color:var(--c2);}
+.hdr-title .h3{color:var(--c3);}
+.hdr-right{display:flex;gap:10px;align-items:center;}
+.hdr-pill{font-size:9px;font-family:var(--mono);padding:5px 12px;border-radius:3px;letter-spacing:.1em;}
+.pill-c1{background:var(--c1d);border:1px solid var(--c1);color:var(--c1);}
+.pill-c2{background:var(--c2d);border:1px solid var(--c2);color:var(--c2);}
+.pill-c3{background:var(--c3d);border:1px solid var(--c3);color:var(--c3);}
+
+/* ── Machine panels grid ── */
+.machines{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+
+/* ── Machine panel ── */
+.mp{
+  background:var(--s1);border-radius:8px;padding:0;
+  border:1px solid var(--border);overflow:hidden;
+  animation:fadeUp .6s ease both;
+  transition:border-color .3s;
+}
+.mp:hover{border-color:var(--active-color);}
+.mp-1{--active-color:var(--c1);}
+.mp-2{--active-color:var(--c2);}
+.mp-3{--active-color:var(--c3);}
+.mp:nth-child(1){animation-delay:.1s}
+.mp:nth-child(2){animation-delay:.2s}
+.mp:nth-child(3){animation-delay:.3s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Machine header strip */
+.mp-head{
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.mp-1 .mp-head{background:var(--c1d);border-bottom-color:rgba(0,229,255,.2);}
+.mp-2 .mp-head{background:var(--c2d);border-bottom-color:rgba(255,107,53,.2);}
+.mp-3 .mp-head{background:var(--c3d);border-bottom-color:rgba(168,255,62,.2);}
+
+.mp-id{font-size:32px;font-weight:800;letter-spacing:-.01em;}
+.mp-1 .mp-id{color:var(--c1);}
+.mp-2 .mp-id{color:var(--c2);}
+.mp-3 .mp-id{color:var(--c3);}
+.mp-name{font-size:10px;color:#8acfdd;font-family:var(--mono);margin-top:2px;letter-spacing:.05em;}
+
+.mp-live{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.mp-total{font-size:26px;font-weight:800;line-height:1;}
+.mp-1 .mp-total{color:var(--c1);}
+.mp-2 .mp-total{color:var(--c2);}
+.mp-3 .mp-total{color:var(--c3);}
+.mp-unit{font-size:10px;color:#5a9aaa;font-family:var(--mono);}
+
+/* Controls body */
+.mp-body{padding:16px 18px;}
+
+/* Section labels */
+.sec-lbl{
+  font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  font-family:var(--mono);margin:14px 0 8px;
+  display:flex;align-items:center;gap:8px;
+  font-weight:700;
+}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.mp-1 .sec-lbl{color:var(--c1);}
+.mp-2 .sec-lbl{color:var(--c2);}
+.mp-3 .sec-lbl{color:var(--c3);}
+.sec-lbl:first-child{margin-top:0;}
+
+/* Control row */
+.ctrl{margin-bottom:10px;}
+.ctrl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.ctrl-lbl{font-size:12px;color:#a8dce8;font-weight:600;}
+.ctrl-val{
+  font-size:12px;font-family:var(--mono);padding:3px 10px;border-radius:3px;
+  min-width:75px;text-align:right;font-weight:700;
+}
+.mp-1 .ctrl-val{background:var(--c1d);color:var(--c1);}
+.mp-2 .ctrl-val{background:var(--c2d);color:var(--c2);}
+.mp-3 .ctrl-val{background:var(--c3d);color:var(--c3);}
+
+/* Sliders */
+input[type=range]{
+  width:100%;height:3px;background:var(--border);
+  border-radius:2px;outline:none;-webkit-appearance:none;cursor:pointer;
+}
+.mp-1 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c1);cursor:pointer;transition:transform .15s;}
+.mp-2 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c2);cursor:pointer;transition:transform .15s;}
+.mp-3 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c3);cursor:pointer;transition:transform .15s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.4);}
+
+/* Select dropdowns */
+select{
+  width:100%;background:var(--s2);border:1px solid var(--border);
+  border-radius:4px;color:#dff2f8;padding:8px 10px;
+  font-size:12px;font-family:var(--font);outline:none;cursor:pointer;
+  transition:border-color .2s;
+}
+.mp-1 select:focus{border-color:var(--c1);}
+.mp-2 select:focus{border-color:var(--c2);}
+.mp-3 select:focus{border-color:var(--c3);}
+
+/* Result mini-bars */
+.result-bar-wrap{margin-top:12px;padding:10px;background:var(--s2);border-radius:4px;border:1px solid var(--border2);}
+.rb-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.rb-row:last-child{margin-bottom:0;}
+.rb-lbl{font-size:10px;color:#5a9aaa;font-family:var(--mono);width:60px;flex-shrink:0;font-weight:700;}
+.rb-bg{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.rb-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.16,1,.3,1);}
+.rb-val{font-size:9px;font-family:var(--mono);width:60px;text-align:right;flex-shrink:0;}
+.mp-1 .rb-val{color:var(--c1);}
+.mp-2 .rb-val{color:var(--c2);}
+.mp-3 .rb-val{color:var(--c3);}
+
+/* Reset btn */
+.reset-btn{
+  width:100%;margin-top:10px;padding:8px;
+  background:transparent;border:1px solid var(--border);border-radius:4px;
+  color:#7bbfcc;font-size:11px;font-family:var(--mono);cursor:pointer;
+  letter-spacing:.1em;transition:all .2s;font-weight:600;
+}
+.mp-1 .reset-btn:hover{border-color:var(--c1);color:var(--c1);background:var(--c1d);}
+.mp-2 .reset-btn:hover{border-color:var(--c2);color:var(--c2);background:var(--c2d);}
+.mp-3 .reset-btn:hover{border-color:var(--c3);color:var(--c3);background:var(--c3d);}
+
+/* ── Comparison zone ── */
+.comparison{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px;}
+.cmp-panel{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:20px;animation:fadeUp .7s ease both;}
+.cmp-panel:nth-child(1){animation-delay:.4s}
+.cmp-panel:nth-child(2){animation-delay:.5s}
+.cmp-panel:nth-child(3){animation-delay:.6s}
+.cmp-title{font-size:10px;font-family:var(--mono);color:#7bbfcc;letter-spacing:.15em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:6px;font-weight:700;}
+.cmp-title::before{content:'//';color:var(--text3);}
+.chart-wrap{position:relative;height:220px;}
+
+/* ── Insights strip ── */
+.insights-strip{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:20px;margin-bottom:20px;animation:fadeUp .8s ease both;animation-delay:.7s;
+}
+.insights-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;}
+.insight-card{
+  padding:12px 14px;border-radius:4px;border-left:3px solid;font-size:11px;line-height:1.6;
+}
+.ins-hi{background:rgba(255,34,68,.06);border-color:var(--red);}
+.ins-md{background:rgba(255,183,0,.06);border-color:var(--amber);}
+.ins-lo{background:rgba(168,255,62,.06);border-color:var(--c3);}
+.ins-tag{font-size:10px;font-family:var(--mono);opacity:.9;margin-bottom:6px;letter-spacing:.1em;font-weight:700;}
+.ins-body{color:#dff2f8;font-size:12px;line-height:1.7;}
+#insight-m1-tag{color:var(--c1);}
+#insight-m2-tag{color:var(--c2);}
+#insight-m3-tag{color:var(--c3);}
+
+/* ── LCA panel ── */
+.lca-full{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:20px;margin-bottom:20px;animation:fadeUp .8s ease both;animation-delay:.8s;
+}
+.lca-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px;}
+.lca-col{padding:14px;background:var(--s2);border-radius:4px;border:1px solid var(--border2);}
+.lca-col-title{font-size:11px;font-family:var(--mono);margin-bottom:10px;letter-spacing:.05em;font-weight:700;}
+.mp-1-text{color:var(--c1);}
+.mp-2-text{color:var(--c2);}
+.mp-3-text{color:var(--c3);}
+.lca-row{display:flex;justify-content:space-between;font-size:10px;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--border2);}
+.lca-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.lca-lbl-t{color:#5a9aaa;font-size:11px;}
+.lca-val-t{font-family:var(--mono);color:#dff2f8;font-size:11px;}
+
+/* ── Formula display ── */
+.formula-bar{
+  background:var(--s2);border:1px solid var(--border2);border-radius:4px;
+  padding:12px 16px;font-family:var(--mono);font-size:11px;
+  color:#5a9aaa;line-height:2.2;margin-top:10px;
+}
+.fv{color:var(--c1);}.fo{color:var(--amber);}.ft{color:#c8eef8;}
+.fv2{color:var(--c2);}.fv3{color:var(--c3);}
+
+/* ── Delta indicator ── */
+.delta{font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:2px;margin-left:4px;}
+.delta-up{background:rgba(255,34,68,.15);color:var(--red);}
+.delta-dn{background:rgba(168,255,62,.15);color:var(--c3);}
+.delta-eq{background:rgba(90,138,149,.1);color:var(--text2);}
+
+/* ── Footer ── */
+footer{
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--border2);
+  display:flex;justify-content:space-between;font-size:10px;
+  color:#4a8a9a;font-family:var(--mono);flex-wrap:wrap;gap:8px;
+}
+
+@media(max-width:1100px){
+  .machines,.comparison,.lca-grid,.insights-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-eyebrow">// industry 4.0 — carbon digital twin — interactive scenario simulator</div>
+    <div class="hdr-title">
+      <span class="h1">M-01</span> &nbsp;vs&nbsp;
+      <span class="h2">M-02</span> &nbsp;vs&nbsp;
+      <span class="h3">M-03</span>
+      &nbsp;— Machine Scenario Simulator
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-pill pill-c1">● M1 LIVE</div>
+    <div class="hdr-pill pill-c2">● M2 LIVE</div>
+    <div class="hdr-pill pill-c3">● M3 LIVE</div>
+    <div style="font-size:9px;font-family:var(--mono);color:var(--text3);padding:5px 10px;background:var(--s2);border:1px solid var(--border);border-radius:3px;" id="clock"></div>
+  </div>
+</div>
+
+<!-- 3 Machine Panels -->
+<div class="machines">
+
+  <!-- ── MACHINE 1 ── -->
+  <div class="mp mp-1">
+    <div class="mp-head">
+      <div>
+        <div class="mp-id">M-01</div>
+        <div class="mp-name">MACHINE 1 · 80% IRON + 20% SS · 1000kg</div>
+      </div>
+      <div class="mp-live">
+        <div class="mp-total" id="m1-total">—</div>
+        <div class="mp-unit">kg CO₂e/day</div>
+      </div>
+    </div>
+    <div class="mp-body">
+
+      <div class="sec-lbl">Scope 1 — Fuel</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel consumption</span><span class="ctrl-val" id="m1-fuel-val">200 L/day</span></div>
+        <input type="range" id="m1-fuel" min="50" max="500" value="200" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel type</span></div>
+        <select id="m1-fueltype" onchange="upd(1)">
+          <option value="2.68">Diesel — 2.68 kgCO₂e/L</option>
+          <option value="2.31">Petrol — 2.31 kgCO₂e/L</option>
+          <option value="1.89">LPG — 1.89 kgCO₂e/L</option>
+          <option value="0.30">HVO — 0.30 kgCO₂e/L</option>
+          <option value="0.00">Electric (no fuel) — 0</option>
+        </select>
+      </div>
+
+      <div class="sec-lbl">Scope 2 — Electricity</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity consumed</span><span class="ctrl-val" id="m1-elec-val">216 kWh</span></div>
+        <input type="range" id="m1-elec" min="50" max="600" value="216" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity source</span></div>
+        <select id="m1-electype" onchange="upd(1)">
+          <option value="0.233">Grid EU avg — 0.233 kgCO₂e/kWh</option>
+          <option value="0.041">Solar — 0.041 kgCO₂e/kWh</option>
+          <option value="0.011">Wind — 0.011 kgCO₂e/kWh</option>
+          <option value="0.024">Hydro — 0.024 kgCO₂e/kWh</option>
+          <option value="0.450">Diesel generator — 0.450 kgCO₂e/kWh</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">HVAC load</span><span class="ctrl-val" id="m1-hvac-val">70 kW</span></div>
+        <input type="range" id="m1-hvac" min="0" max="150" value="70" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Operating hours</span><span class="ctrl-val" id="m1-hrs-val">18 h/day</span></div>
+        <input type="range" id="m1-hrs" min="4" max="24" value="18" oninput="upd(1)">
+      </div>
+
+      <div class="sec-lbl">Production & LCA</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Production output</span><span class="ctrl-val" id="m1-prod-val">37800 pcs</span></div>
+        <input type="range" id="m1-prod" min="1000" max="150000" value="37800" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">OEE %</span><span class="ctrl-val" id="m1-oee-val">95%</span></div>
+        <input type="range" id="m1-oee" min="50" max="100" value="95" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Actual lifetime (years)</span><span class="ctrl-val" id="m1-life-val">21 yr</span></div>
+        <input type="range" id="m1-life" min="1" max="30" value="21" oninput="upd(1)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Spare parts / year</span><span class="ctrl-val" id="m1-spare-val">240</span></div>
+        <input type="range" id="m1-spare" min="0" max="1000" value="240" oninput="upd(1)">
+      </div>
+
+      <div class="result-bar-wrap" id="m1-bars"></div>
+      <button class="reset-btn" onclick="reset(1)">↺ RESET TO BASELINE</button>
+    </div>
+  </div>
+
+  <!-- ── MACHINE 2 ── -->
+  <div class="mp mp-2">
+    <div class="mp-head">
+      <div>
+        <div class="mp-id">M-02</div>
+        <div class="mp-name">MACHINE 2 · 80% IRON + 20% SS · 1000kg</div>
+      </div>
+      <div class="mp-live">
+        <div class="mp-total" id="m2-total">—</div>
+        <div class="mp-unit">kg CO₂e/day</div>
+      </div>
+    </div>
+    <div class="mp-body">
+
+      <div class="sec-lbl">Scope 1 — Fuel</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel consumption</span><span class="ctrl-val" id="m2-fuel-val">200 L/day</span></div>
+        <input type="range" id="m2-fuel" min="50" max="500" value="200" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel type</span></div>
+        <select id="m2-fueltype" onchange="upd(2)">
+          <option value="2.68">Diesel — 2.68 kgCO₂e/L</option>
+          <option value="2.31">Petrol — 2.31 kgCO₂e/L</option>
+          <option value="1.89">LPG — 1.89 kgCO₂e/L</option>
+          <option value="0.30">HVO — 0.30 kgCO₂e/L</option>
+          <option value="0.00">Electric (no fuel) — 0</option>
+        </select>
+      </div>
+
+      <div class="sec-lbl">Scope 2 — Electricity</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity consumed</span><span class="ctrl-val" id="m2-elec-val">216 kWh</span></div>
+        <input type="range" id="m2-elec" min="50" max="600" value="216" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity source</span></div>
+        <select id="m2-electype" onchange="upd(2)">
+          <option value="0.233">Grid EU avg — 0.233 kgCO₂e/kWh</option>
+          <option value="0.041">Solar — 0.041 kgCO₂e/kWh</option>
+          <option value="0.011">Wind — 0.011 kgCO₂e/kWh</option>
+          <option value="0.024">Hydro — 0.024 kgCO₂e/kWh</option>
+          <option value="0.450">Diesel generator — 0.450 kgCO₂e/kWh</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">HVAC load</span><span class="ctrl-val" id="m2-hvac-val">70 kW</span></div>
+        <input type="range" id="m2-hvac" min="0" max="150" value="70" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Operating hours</span><span class="ctrl-val" id="m2-hrs-val">18 h/day</span></div>
+        <input type="range" id="m2-hrs" min="4" max="24" value="18" oninput="upd(2)">
+      </div>
+
+      <div class="sec-lbl">Production & LCA</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Production output</span><span class="ctrl-val" id="m2-prod-val">37800 pcs</span></div>
+        <input type="range" id="m2-prod" min="1000" max="150000" value="37800" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">OEE %</span><span class="ctrl-val" id="m2-oee-val">95%</span></div>
+        <input type="range" id="m2-oee" min="50" max="100" value="95" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Actual lifetime (years)</span><span class="ctrl-val" id="m2-life-val">18 yr</span></div>
+        <input type="range" id="m2-life" min="1" max="30" value="18" oninput="upd(2)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Spare parts / year</span><span class="ctrl-val" id="m2-spare-val">400</span></div>
+        <input type="range" id="m2-spare" min="0" max="1000" value="400" oninput="upd(2)">
+      </div>
+
+      <div class="result-bar-wrap" id="m2-bars"></div>
+      <button class="reset-btn" onclick="reset(2)">↺ RESET TO BASELINE</button>
+    </div>
+  </div>
+
+  <!-- ── MACHINE 3 ── -->
+  <div class="mp mp-3">
+    <div class="mp-head">
+      <div>
+        <div class="mp-id">M-03</div>
+        <div class="mp-name">MACHINE 3 · 100% STAINLESS STEEL · 1000kg</div>
+      </div>
+      <div class="mp-live">
+        <div class="mp-total" id="m3-total">—</div>
+        <div class="mp-unit">kg CO₂e/day</div>
+      </div>
+    </div>
+    <div class="mp-body">
+
+      <div class="sec-lbl">Scope 1 — Fuel</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel consumption</span><span class="ctrl-val" id="m3-fuel-val">200 L/day</span></div>
+        <input type="range" id="m3-fuel" min="50" max="500" value="200" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Fuel type</span></div>
+        <select id="m3-fueltype" onchange="upd(3)">
+          <option value="2.68">Diesel — 2.68 kgCO₂e/L</option>
+          <option value="2.31">Petrol — 2.31 kgCO₂e/L</option>
+          <option value="1.89">LPG — 1.89 kgCO₂e/L</option>
+          <option value="0.30">HVO — 0.30 kgCO₂e/L</option>
+          <option value="0.00">Electric (no fuel) — 0</option>
+        </select>
+      </div>
+
+      <div class="sec-lbl">Scope 2 — Electricity</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity consumed</span><span class="ctrl-val" id="m3-elec-val">84 kWh</span></div>
+        <input type="range" id="m3-elec" min="50" max="600" value="84" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Electricity source</span></div>
+        <select id="m3-electype" onchange="upd(3)">
+          <option value="0.233">Grid EU avg — 0.233 kgCO₂e/kWh</option>
+          <option value="0.041">Solar — 0.041 kgCO₂e/kWh</option>
+          <option value="0.011">Wind — 0.011 kgCO₂e/kWh</option>
+          <option value="0.024">Hydro — 0.024 kgCO₂e/kWh</option>
+          <option value="0.450">Diesel generator — 0.450 kgCO₂e/kWh</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">HVAC load</span><span class="ctrl-val" id="m3-hvac-val">70 kW</span></div>
+        <input type="range" id="m3-hvac" min="0" max="150" value="70" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Operating hours</span><span class="ctrl-val" id="m3-hrs-val">18 h/day</span></div>
+        <input type="range" id="m3-hrs" min="4" max="24" value="18" oninput="upd(3)">
+      </div>
+
+      <div class="sec-lbl">Production & LCA</div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Production output</span><span class="ctrl-val" id="m3-prod-val">124200 pcs</span></div>
+        <input type="range" id="m3-prod" min="1000" max="200000" value="124200" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">OEE %</span><span class="ctrl-val" id="m3-oee-val">94%</span></div>
+        <input type="range" id="m3-oee" min="50" max="100" value="94" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Actual lifetime (years)</span><span class="ctrl-val" id="m3-life-val">7 yr</span></div>
+        <input type="range" id="m3-life" min="1" max="30" value="7" oninput="upd(3)">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span class="ctrl-lbl">Spare parts / year</span><span class="ctrl-val" id="m3-spare-val">80</span></div>
+        <input type="range" id="m3-spare" min="0" max="1000" value="80" oninput="upd(3)">
+      </div>
+
+      <div class="result-bar-wrap" id="m3-bars"></div>
+      <button class="reset-btn" onclick="reset(3)">↺ RESET TO BASELINE</button>
+    </div>
+  </div>
+
+</div><!-- end machines -->
+
+<!-- Comparison Charts -->
+<div class="comparison">
+  <div class="cmp-panel">
+    <div class="cmp-title">Total CO₂e Comparison</div>
+    <div class="chart-wrap"><canvas id="totalChart"></canvas></div>
+  </div>
+  <div class="cmp-panel">
+    <div class="cmp-title">Scope 1 vs Scope 2 — All Machines</div>
+    <div class="chart-wrap"><canvas id="scopeChart"></canvas></div>
+  </div>
+  <div class="cmp-panel">
+    <div class="cmp-title">Emission Intensity (kg CO₂e / pcs)</div>
+    <div class="chart-wrap"><canvas id="intensityChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Live Insights -->
+<div class="insights-strip">
+  <div class="cmp-title">Live Insights — Auto-generated from current values</div>
+  <div class="insights-grid">
+    <div class="insight-card" id="ins-m1">
+      <div class="ins-tag" id="insight-m1-tag">M-01</div>
+      <div class="ins-body" id="ins-m1-body">—</div>
+    </div>
+    <div class="insight-card" id="ins-m2">
+      <div class="ins-tag" id="insight-m2-tag">M-02</div>
+      <div class="ins-body" id="ins-m2-body">—</div>
+    </div>
+    <div class="insight-card" id="ins-m3">
+      <div class="ins-tag" id="insight-m3-tag">M-03</div>
+      <div class="ins-body" id="ins-m3-body">—</div>
+    </div>
+  </div>
+  <div class="formula-bar" style="margin-top:14px;">
+    <span class="fv">Scope 1</span> <span class="fo">=</span> <span class="ft">fuel_liters × EF_fuel</span> &nbsp;&nbsp;
+    <span class="fv2">Scope 2</span> <span class="fo">=</span> <span class="ft">(electricity × EF_grid) + (HVAC_kW × op_hrs × EF_grid)</span> &nbsp;&nbsp;
+    <span class="fv3">Intensity</span> <span class="fo">=</span> <span class="ft">total_kg_co2e ÷ production_pcs</span>
+  </div>
+</div>
+
+<!-- LCA Comparison -->
+<div class="lca-full">
+  <div class="cmp-title">Lifecycle Assessment — Real Material Data</div>
+  <div class="lca-grid">
+    <div class="lca-col">
+      <div class="lca-col-title mp-1-text">MACHINE 1 — LCA (Actual Life)</div>
+      <div class="lca-row"><span class="lca-lbl-t">Material</span><span class="lca-val-t">800kg Iron + 200kg SS</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Embodied</span><span class="lca-val-t" id="lca-m1-emb">2,758 kg</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Operational</span><span class="lca-val-t" id="lca-m1-ops">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Maintenance</span><span class="lca-val-t" id="lca-m1-maint">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Disposal</span><span class="lca-val-t" style="color:var(--c3);">0 kg ✓ recycled</span></div>
+      <div class="lca-row" style="margin-top:6px;"><span class="lca-lbl-t" style="color:var(--c1);font-weight:700;">TOTAL</span><span class="lca-val-t mp-1-text" id="lca-m1-total" style="font-weight:700;">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Life status</span><span class="lca-val-t" id="lca-m1-status">—</span></div>
+    </div>
+    <div class="lca-col">
+      <div class="lca-col-title mp-2-text">MACHINE 2 — LCA (Actual Life)</div>
+      <div class="lca-row"><span class="lca-lbl-t">Material</span><span class="lca-val-t">800kg Iron + 200kg SS</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Embodied</span><span class="lca-val-t" id="lca-m2-emb">2,758 kg</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Operational</span><span class="lca-val-t" id="lca-m2-ops">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Maintenance</span><span class="lca-val-t" id="lca-m2-maint">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Disposal</span><span class="lca-val-t" style="color:var(--c3);">0 kg ✓ recycled</span></div>
+      <div class="lca-row" style="margin-top:6px;"><span class="lca-lbl-t" style="color:var(--c2);font-weight:700;">TOTAL</span><span class="lca-val-t mp-2-text" id="lca-m2-total" style="font-weight:700;">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Life status</span><span class="lca-val-t" id="lca-m2-status">—</span></div>
+    </div>
+    <div class="lca-col">
+      <div class="lca-col-title mp-3-text">MACHINE 3 — LCA (Actual Life)</div>
+      <div class="lca-row"><span class="lca-lbl-t">Material</span><span class="lca-val-t">1000kg Stainless Steel</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Embodied</span><span class="lca-val-t" id="lca-m3-emb">6,150 kg</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Operational</span><span class="lca-val-t" id="lca-m3-ops">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Maintenance</span><span class="lca-val-t" id="lca-m3-maint">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Disposal</span><span class="lca-val-t" style="color:var(--c3);">0 kg ✓ recycled</span></div>
+      <div class="lca-row" style="margin-top:6px;"><span class="lca-lbl-t" style="color:var(--c3);font-weight:700;">TOTAL</span><span class="lca-val-t mp-3-text" id="lca-m3-total" style="font-weight:700;">—</span></div>
+      <div class="lca-row"><span class="lca-lbl-t">Life status</span><span class="lca-val-t" id="lca-m3-status">—</span></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>Industry 4.0 Carbon Digital Twin — Machine Scenario Simulator</span>
+  <span>GHG Protocol · IPCC AR6 · IEA 2023 · ISO 14040/14044 · IEC 63278 AAS V3</span>
+  <span id="foot-time"></span>
+</footer>
+</div>
+
+<script>
+// ── Baseline values (from your real Excel data) ───────────────────────────────
+const BASELINE = {
+  1: { fuel:200, fuelEF:2.68, elec:216, elecEF:0.233, hvac:70, hrs:18, prod:37800, oee:95, life:21, spare:240, embodied:2758 },
+  2: { fuel:200, fuelEF:2.68, elec:216, elecEF:0.233, hvac:70, hrs:18, prod:37800, oee:95, life:18, spare:400, embodied:2758 },
+  3: { fuel:200, fuelEF:2.68, elec:84,  elecEF:0.233, hvac:70, hrs:18, prod:124200,oee:94, life:7,  spare:80,  embodied:6150 },
+};
+
+const COLORS = { 1:'#00e5ff', 2:'#ff6b35', 3:'#a8ff3e' };
+const SPARE_EF = { 1: (0.8*1.91 + 0.2*6.15)*0.5, 2: (0.8*1.91 + 0.2*6.15)*0.5, 3: 6.15*0.5 };
+
+// ── Chart setup ───────────────────────────────────────────────────────────────
+Chart.defaults.color = '#5a8a95';
+Chart.defaults.borderColor = '#0d2a32';
+Chart.defaults.font.family = "'Courier Prime', monospace";
+Chart.defaults.font.size = 11;
+const TT = { backgroundColor:'#050e12', borderColor:'#0d2a32', borderWidth:1, titleColor:'#cce8ee', bodyColor:'#5a8a95', padding:10 };
+const BASE_OPTS = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:TT } };
+
+const totalChart = new Chart(document.getElementById('totalChart'), {
+  type:'bar',
+  data:{ labels:['Machine 1','Machine 2','Machine 3'], datasets:[{ data:[0,0,0], backgroundColor:['#00e5ff','#ff6b35','#a8ff3e'], borderRadius:4 }] },
+  options:{ ...BASE_OPTS, scales:{ x:{grid:{color:'#081519'}}, y:{grid:{color:'#081519'}, ticks:{callback:v=>v+'kg'}} } }
+});
+
+const scopeChart = new Chart(document.getElementById('scopeChart'), {
+  type:'bar',
+  data:{
+    labels:['M1','M2','M3'],
+    datasets:[
+      { label:'Scope 1', data:[0,0,0], backgroundColor:'#ffb700', borderRadius:2 },
+      { label:'Scope 2', data:[0,0,0], backgroundColor:'#00e5ff', borderRadius:2 },
+    ]
+  },
+  options:{ ...BASE_OPTS, scales:{ x:{stacked:true,grid:{color:'#081519'}}, y:{stacked:true,grid:{color:'#081519'}} },
+    plugins:{ ...BASE_OPTS.plugins, legend:{display:true,position:'top',labels:{color:'#5a8a95',padding:10,boxWidth:8}} } }
+});
+
+const intensityChart = new Chart(document.getElementById('intensityChart'), {
+  type:'bar',
+  data:{ labels:['Machine 1','Machine 2','Machine 3'], datasets:[{ data:[0,0,0], backgroundColor:['#00e5ff','#ff6b35','#a8ff3e'], borderRadius:4 }] },
+  options:{ ...BASE_OPTS, indexAxis:'y', scales:{ x:{grid:{color:'#081519'}, ticks:{callback:v=>v.toFixed(5)}}, y:{grid:{color:'transparent'}} } }
+});
+
+// ── Core calculation ──────────────────────────────────────────────────────────
+function calc(m) {
+  const fuel    = parseFloat(document.getElementById(`m${m}-fuel`).value);
+  const fuelEF  = parseFloat(document.getElementById(`m${m}-fueltype`).value);
+  const elec    = parseFloat(document.getElementById(`m${m}-elec`).value);
+  const elecEF  = parseFloat(document.getElementById(`m${m}-electype`).value);
+  const hvac    = parseFloat(document.getElementById(`m${m}-hvac`).value);
+  const hrs     = parseFloat(document.getElementById(`m${m}-hrs`).value);
+  const prod    = parseFloat(document.getElementById(`m${m}-prod`).value);
+  const oee     = parseFloat(document.getElementById(`m${m}-oee`).value);
+  const life    = parseFloat(document.getElementById(`m${m}-life`).value);
+  const spare   = parseFloat(document.getElementById(`m${m}-spare`).value);
+
+  const s1      = fuel * fuelEF;
+  const hvac_kwh= hvac * hrs;
+  const s2      = (elec * elecEF) + (hvac_kwh * elecEF);
+  const total   = s1 + s2;
+  const intensity = total / prod;
+  const annual  = total * 365;
+
+  // LCA
+  const emb     = BASELINE[m].embodied;
+  const ops     = annual * life;
+  const maint   = spare * SPARE_EF[m] * life;
+  const lca     = emb + ops + maint;
+  const extra   = life - 15;
+
+  return { s1, s2, total, intensity, prod, oee, life, extra, lca, emb, ops, maint, annual, fuel, fuelEF, elec, elecEF, hvac, hrs, spare };
+}
+
+// ── Update one machine ────────────────────────────────────────────────────────
+function upd(m) {
+  const r = calc(m);
+  const b = BASELINE[m];
+  const base_total = b.fuel*b.fuelEF + (b.elec*b.elecEF) + (b.hvac*b.hrs*b.elecEF);
+
+  // Update slider labels
+  document.getElementById(`m${m}-fuel-val`).textContent  = r.fuel + ' L/day';
+  document.getElementById(`m${m}-elec-val`).textContent  = r.elec + ' kWh';
+  document.getElementById(`m${m}-hvac-val`).textContent  = r.hvac + ' kW';
+  document.getElementById(`m${m}-hrs-val`).textContent   = r.hrs + ' h/day';
+  document.getElementById(`m${m}-prod-val`).textContent  = r.prod.toLocaleString() + ' pcs';
+  document.getElementById(`m${m}-oee-val`).textContent   = r.oee + '%';
+  document.getElementById(`m${m}-life-val`).textContent  = r.life + ' yr';
+  document.getElementById(`m${m}-spare-val`).textContent = r.spare;
+
+  // Total display
+  document.getElementById(`m${m}-total`).textContent = r.total.toFixed(1);
+
+  // Result bars
+  const maxS1 = 1500, maxS2 = 800, maxInt = 0.03;
+  document.getElementById(`m${m}-bars`).innerHTML = `
+    <div class="rb-row"><div class="rb-lbl">Scope 1</div><div class="rb-bg"><div class="rb-fill" style="width:${Math.min(100,r.s1/maxS1*100).toFixed(1)}%;background:var(--amber);"></div></div><div class="rb-val">${r.s1.toFixed(1)} kg</div></div>
+    <div class="rb-row"><div class="rb-lbl">Scope 2</div><div class="rb-bg"><div class="rb-fill" style="width:${Math.min(100,r.s2/maxS2*100).toFixed(1)}%;background:${COLORS[m]};"></div></div><div class="rb-val">${r.s2.toFixed(1)} kg</div></div>
+    <div class="rb-row"><div class="rb-lbl">Intensity</div><div class="rb-bg"><div class="rb-fill" style="width:${Math.min(100,r.intensity/maxInt*100).toFixed(1)}%;background:${r.intensity < 0.005 ? 'var(--c3)' : r.intensity < 0.015 ? 'var(--amber)' : 'var(--red)'};"></div></div><div class="rb-val">${r.intensity.toFixed(5)}</div></div>
+    <div class="rb-row"><div class="rb-lbl">Annual</div><div class="rb-bg"><div class="rb-fill" style="width:${Math.min(100,r.annual/500000*100).toFixed(1)}%;background:${COLORS[m]};opacity:.5;"></div></div><div class="rb-val">${(r.annual/1000).toFixed(1)}t/yr</div></div>`;
+
+  // LCA panel
+  const lifeStatus = r.extra >= 0
+    ? `<span style="color:var(--c3);">+${r.extra}yr beyond design ✓</span>`
+    : `<span style="color:var(--red);">${Math.abs(r.extra)}yr short ⚠</span>`;
+  document.getElementById(`lca-m${m}-ops`).textContent   = (r.ops/1000).toFixed(1) + ' t';
+  document.getElementById(`lca-m${m}-maint`).textContent = r.maint.toFixed(0) + ' kg';
+  document.getElementById(`lca-m${m}-total`).textContent = (r.lca/1000).toFixed(2) + ' tCO₂e';
+  document.getElementById(`lca-m${m}-status`).innerHTML  = lifeStatus;
+
+  // Insights
+  const diff = ((r.total - base_total) / base_total * 100);
+  const diffTxt = diff > 0.5 ? `▲${diff.toFixed(1)}% above baseline` : diff < -0.5 ? `▼${Math.abs(diff).toFixed(1)}% below baseline ✓` : 'At baseline';
+  const bestAction = r.fuelEF > 0.5
+    ? `Switch fuel to HVO → saves ~${(r.s1 * 0.88).toFixed(0)}kg CO₂e/day`
+    : r.elecEF > 0.1
+    ? `Switch to solar → saves ~${(r.s2 * 0.82).toFixed(0)}kg CO₂e/day`
+    : `OEE at ${r.oee}% — improving to 100% reduces intensity by ${(100-r.oee).toFixed(0)}%`;
+
+  const insEl = document.getElementById(`ins-m${m}`);
+  const insClass = diff > 10 ? 'ins-hi' : diff < -5 ? 'ins-lo' : 'ins-md';
+  insEl.className = `insight-card ${insClass}`;
+  document.getElementById(`ins-m${m}-body`).textContent =
+    `Total: ${r.total.toFixed(1)} kg CO₂e/day · ${diffTxt}. ${bestAction}.`;
+
+  updateCharts();
+}
+
+// ── Update comparison charts ──────────────────────────────────────────────────
+function updateCharts() {
+  const r1 = calc(1), r2 = calc(2), r3 = calc(3);
+
+  totalChart.data.datasets[0].data = [r1.total, r2.total, r3.total];
+  totalChart.update('none');
+
+  scopeChart.data.datasets[0].data = [r1.s1, r2.s1, r3.s1];
+  scopeChart.data.datasets[1].data = [r1.s2, r2.s2, r3.s2];
+  scopeChart.update('none');
+
+  intensityChart.data.datasets[0].data = [r1.intensity, r2.intensity, r3.intensity];
+  intensityChart.update('none');
+}
+
+// ── Reset to baseline ─────────────────────────────────────────────────────────
+function reset(m) {
+  const b = BASELINE[m];
+  document.getElementById(`m${m}-fuel`).value  = b.fuel;
+  document.getElementById(`m${m}-elec`).value  = b.elec;
+  document.getElementById(`m${m}-hvac`).value  = b.hvac;
+  document.getElementById(`m${m}-hrs`).value   = b.hrs;
+  document.getElementById(`m${m}-prod`).value  = b.prod;
+  document.getElementById(`m${m}-oee`).value   = b.oee;
+  document.getElementById(`m${m}-life`).value  = b.life;
+  document.getElementById(`m${m}-spare`).value = b.spare;
+  document.getElementById(`m${m}-fueltype`).value = b.fuelEF;
+  document.getElementById(`m${m}-electype`).value = b.elecEF;
+  upd(m);
+}
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function tick() {
+  const t = new Date().toLocaleTimeString('en-GB');
+  document.getElementById('clock').textContent = t;
+  document.getElementById('foot-time').textContent = 'Last updated: ' + new Date().toLocaleString('en-GB');
+}
+tick(); setInterval(tick, 1000);
+
+// ── Init all machines ─────────────────────────────────────────────────────────
+[1,2,3].forEach(m => upd(m));
+</script>
+</body>
+</html>

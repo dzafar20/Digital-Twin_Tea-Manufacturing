@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Carbon Emission Assessment — Industry 4.0 Digital Twin</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040c04;--s1:#080f08;--s2:#0d180d;--s3:#111f11;
+  --border:#1a3a1a;--border2:#0f280f;
+  --green:#00ff41;--green2:#00cc33;--green3:#006618;--gg:rgba(0,255,65,0.12);
+  --amber:#ffb300;--amber2:#ff8c00;--ag:rgba(255,179,0,0.1);
+  --red:#ff2244;--rg:rgba(255,34,68,0.1);
+  --blue:#00ccff;--bg2:rgba(0,204,255,0.1);
+  --teal:#00ffcc;--purple:#cc88ff;
+  --text:#dff5df;--text2:#7bbf7b;--text3:#3a6a3a;
+  --font:'Rajdhani',sans-serif;--mono:'Share Tech Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,255,65,0.012) 3px,rgba(0,255,65,0.012) 4px);pointer-events:none;z-index:9999;}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border2) 1px,transparent 1px),linear-gradient(90deg,var(--border2) 1px,transparent 1px);background-size:40px 40px;opacity:.35;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:1600px;margin:0 auto;padding:20px;}
+
+/* topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--s1);border:1px solid var(--border);border-radius:4px;margin-bottom:16px;}
+.tl-tag{font-size:10px;color:var(--text3);letter-spacing:.2em;text-transform:uppercase;font-family:var(--mono);margin-bottom:6px;}
+h1{font-size:24px;font-weight:700;color:var(--text);letter-spacing:.05em;}
+h1 em{color:var(--green);font-style:normal;}
+.tr{display:flex;gap:10px;align-items:center;}
+.pill{display:flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--text2);padding:4px 10px;background:var(--s2);border:1px solid var(--border);border-radius:3px;}
+.dot{width:6px;height:6px;border-radius:50%;}
+.dg{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite;}
+.da{background:var(--amber);}
+.db{background:var(--blue);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* kpi strip */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;}
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:4px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kg::before{background:linear-gradient(90deg,var(--green),transparent);}
+.ka::before{background:linear-gradient(90deg,var(--amber),transparent);}
+.kb::before{background:linear-gradient(90deg,var(--blue),transparent);}
+.kt::before{background:linear-gradient(90deg,var(--teal),transparent);}
+.kp::before{background:linear-gradient(90deg,var(--purple),transparent);}
+.kr::before{background:linear-gradient(90deg,var(--red),transparent);}
+.kpi-l{font-size:10px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;font-family:var(--mono);}
+.kpi-v{font-size:26px;font-weight:700;line-height:1;}
+.kg .kpi-v{color:var(--green);}
+.ka .kpi-v{color:var(--amber);}
+.kb .kpi-v{color:var(--blue);}
+.kt .kpi-v{color:var(--teal);}
+.kp .kpi-v{color:var(--purple);}
+.kr .kpi-v{color:var(--red);}
+.kpi-u{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+
+/* machine cards */
+.mcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.mc{background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:14px;position:relative;overflow:hidden;}
+.mc::after{content:'';position:absolute;top:0;right:0;bottom:0;width:2px;background:linear-gradient(var(--green),transparent);}
+.mc-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.mc-id{font-size:24px;font-weight:700;color:var(--green);font-family:var(--mono);}
+.badge{font-size:9px;padding:2px 8px;border-radius:2px;font-family:var(--mono);}
+.bg{background:var(--gg);border:1px solid var(--green);color:var(--green);}
+.ba{background:var(--ag);border:1px solid var(--amber);color:var(--amber);}
+.br{background:var(--rg);border:1px solid var(--red);color:var(--red);}
+.mc-rows{display:flex;flex-direction:column;gap:5px;}
+.mc-r{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--border2);}
+.mc-r:last-child{border-bottom:none;}
+.rl{color:var(--text3);}
+.rv{color:var(--text);font-family:var(--mono);}
+.rv-g{color:var(--green);}
+.rv-a{color:var(--amber);}
+.rv-b{color:var(--blue);}
+.rv-r{color:var(--red);}
+.mc-bar{margin-top:8px;height:3px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.mc-bar-f{height:100%;border-radius:2px;}
+
+/* panels */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+.g22{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;}
+.panel{background:var(--s1);border:1px solid var(--border);border-radius:4px;padding:18px;}
+.pt{font-size:10px;font-family:var(--mono);color:var(--text2);letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px;}
+.pt::before{content:'// ';color:var(--green3);}
+.ps{font-size:10px;color:var(--text3);margin-bottom:14px;}
+.cw{position:relative;height:200px;}
+.cw-t{height:260px;}
+.cw-s{height:160px;}
+
+/* scope bars */
+.sbars{display:flex;flex-direction:column;gap:10px;}
+.srow{display:flex;align-items:center;gap:10px;}
+.sl{font-size:10px;color:var(--text3);width:80px;flex-shrink:0;font-family:var(--mono);}
+.sbg{flex:1;height:6px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.sf{height:100%;border-radius:3px;transition:width 1.5s cubic-bezier(.16,1,.3,1);}
+.sv{font-size:10px;font-family:var(--mono);width:70px;text-align:right;flex-shrink:0;color:var(--text2);}
+
+/* lca tabs */
+.lca-tabs{display:flex;gap:6px;margin-bottom:12px;}
+.lca-tab{font-size:10px;font-family:var(--mono);padding:4px 12px;border-radius:3px;cursor:pointer;border:1px solid var(--border);background:var(--s2);color:var(--text3);transition:all .2s;letter-spacing:.08em;}
+.lca-tab.active{background:var(--gg);border-color:var(--green);color:var(--green);}
+.lca-row{display:flex;justify-content:space-between;font-size:11px;padding:6px 0;border-bottom:1px solid var(--border2);}
+.lca-row:last-child{border-bottom:none;}
+.lca-l{color:var(--text3);}
+.lca-v{font-family:var(--mono);color:var(--text);}
+.lca-bar{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;margin:4px 0 8px;}
+.lca-bf{height:100%;border-radius:2px;transition:width 1s ease;}
+
+/* aas tree */
+.aas-tree{font-family:var(--mono);font-size:10px;line-height:1.9;}
+.an{display:flex;align-items:center;gap:8px;padding:2px 0;}
+.adot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.al{color:var(--text2);}
+.aid{color:var(--text3);font-size:9px;}
+.ast{margin-left:auto;font-size:9px;padding:1px 6px;border-radius:2px;background:var(--gg);color:var(--green);border:1px solid var(--green3);}
+.ai1{padding-left:18px;}
+.ai2{padding-left:34px;}
+.cl::before{content:'├─ ';color:var(--green3);}
+.cll::before{content:'└─ ';color:var(--green3);}
+
+/* insight cards */
+.ins{display:flex;flex-direction:column;gap:8px;}
+.ic{padding:10px 12px;border-radius:3px;font-size:11px;border-left:3px solid;line-height:1.6;}
+.ic-h{background:var(--rg);border-color:var(--red);}
+.ic-m{background:var(--ag);border-color:var(--amber);}
+.ic-l{background:var(--gg);border-color:var(--green);}
+.it{font-size:9px;font-family:var(--mono);opacity:.75;margin-bottom:3px;letter-spacing:.08em;}
+
+/* formula */
+.fbox{background:var(--s2);border:1px solid var(--border2);border-radius:3px;padding:10px 14px;font-family:var(--mono);font-size:10px;color:var(--text3);line-height:2;margin-top:10px;}
+.fv{color:var(--green);}.fo{color:var(--amber);}.ft{color:var(--text);}
+
+/* variables table */
+.vtable{width:100%;border-collapse:collapse;font-size:11px;}
+.vtable th{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;}
+.vtable td{padding:7px 10px;border-bottom:1px solid var(--border2);color:var(--text);}
+.vtable tr:last-child td{border-bottom:none;}
+.vtable .vm1{color:var(--green);font-family:var(--mono);}
+.vtable .vm2{color:var(--amber);font-family:var(--mono);}
+.vtable .vm3{color:var(--blue);font-family:var(--mono);}
+.vtable .vl{color:var(--text3);}
+
+footer{margin-top:16px;padding-top:12px;border-top:1px solid var(--border2);display:flex;justify-content:space-between;font-size:10px;color:var(--text3);font-family:var(--mono);flex-wrap:wrap;gap:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- Top bar -->
+<div class="topbar">
+  <div>
+    <div class="tl-tag">// Industry 4.0 — Carbon Digital Twin — Asset Administration Shell</div>
+    <h1>Carbon Emission <em>Digital Twin</em> Platform</h1>
+  </div>
+  <div class="tr">
+    <div class="pill"><div class="dot dg"></div>AAS SERVER LIVE</div>
+    <div class="pill"><div class="dot db"></div>BASYX :8081</div>
+    <div class="pill"><div class="dot da"></div>3 MACHINES · 16 SUBMODELS</div>
+    <div class="pill" id="clock" style="color:var(--green);border-color:var(--green3);"></div>
+  </div>
+</div>
+
+<!-- KPI Strip -->
+<div class="kpis">
+  <div class="kpi kg"><div class="kpi-l">Factory Total</div><div class="kpi-v">2.615</div><div class="kpi-u">tCO₂e — Scope 1 + 2</div></div>
+  <div class="kpi ka"><div class="kpi-l">Scope 1 — Direct</div><div class="kpi-v">1,608</div><div class="kpi-u">kg CO₂e — Diesel combustion</div></div>
+  <div class="kpi kb"><div class="kpi-l">Scope 2 — Indirect</div><div class="kpi-v">1,007</div><div class="kpi-u">kg CO₂e — Grid + HVAC</div></div>
+  <div class="kpi kt"><div class="kpi-l">Total Production</div><div class="kpi-v">349,750</div><div class="kpi-u">pcs — 3 machines × 2 days</div></div>
+  <div class="kpi kp"><div class="kpi-l">Best Intensity ★ M3</div><div class="kpi-v">0.00384</div><div class="kpi-u">kg CO₂e per unit produced</div></div>
+  <div class="kpi kr"><div class="kpi-l">Avg OEE</div><div class="kpi-v">94.7%</div><div class="kpi-u">Overall Equipment Effectiveness</div></div>
+</div>
+
+<!-- Machine Cards -->
+<div class="mcards">
+  <div class="mc">
+    <div class="mc-h"><div class="mc-id">M-01</div><span class="badge bg">OEE 95% · 21yr actual</span></div>
+    <div class="mc-rows">
+      <div class="mc-r"><span class="rl">Material</span><span class="rv">800kg Iron + 200kg SS</span></div>
+      <div class="mc-r"><span class="rl">Scope 1</span><span class="rv rv-a">536.0 kg (60.8%)</span></div>
+      <div class="mc-r"><span class="rl">Scope 2</span><span class="rv rv-b">346.3 kg (39.2%)</span></div>
+      <div class="mc-r"><span class="rl">Total/day</span><span class="rv rv-g">882.3 kg CO₂e</span></div>
+      <div class="mc-r"><span class="rl">Intensity</span><span class="rv">0.01233 kg/pcs</span></div>
+      <div class="mc-r"><span class="rl">LCA Total</span><span class="rv rv-a">6,772 tCO₂e (21yr)</span></div>
+      <div class="mc-r"><span class="rl">Spare parts</span><span class="rv">240/yr · 2000 life</span></div>
+      <div class="mc-r"><span class="rl">Production</span><span class="rv">71,565 pcs</span></div>
+    </div>
+    <div class="mc-bar"><div class="mc-bar-f" style="width:76%;background:var(--green);"></div></div>
+  </div>
+  <div class="mc">
+    <div class="mc-h"><div class="mc-id" style="color:var(--amber);">M-02</div><span class="badge ba">OEE 95% · 18yr actual</span></div>
+    <div class="mc-rows">
+      <div class="mc-r"><span class="rl">Material</span><span class="rv">800kg Iron + 200kg SS</span></div>
+      <div class="mc-r"><span class="rl">Scope 1</span><span class="rv rv-a">536.0 kg (60.8%)</span></div>
+      <div class="mc-r"><span class="rl">Scope 2</span><span class="rv rv-b">346.3 kg (39.2%)</span></div>
+      <div class="mc-r"><span class="rl">Total/day</span><span class="rv rv-a">882.3 kg CO₂e</span></div>
+      <div class="mc-r"><span class="rl">Intensity</span><span class="rv rv-r">0.01557 kg/pcs ▲</span></div>
+      <div class="mc-r"><span class="rl">LCA Total</span><span class="rv rv-a">5,809 tCO₂e (18yr)</span></div>
+      <div class="mc-r"><span class="rl">Spare parts</span><span class="rv">400/yr · 2000 life</span></div>
+      <div class="mc-r"><span class="rl">Production</span><span class="rv">56,667 pcs</span></div>
+    </div>
+    <div class="mc-bar"><div class="mc-bar-f" style="width:64%;background:var(--amber);"></div></div>
+  </div>
+  <div class="mc">
+    <div class="mc-h"><div class="mc-id" style="color:var(--blue);">M-03</div><span class="badge bg">OEE 94% ★ BEST INTENSITY</span></div>
+    <div class="mc-rows">
+      <div class="mc-r"><span class="rl">Material</span><span class="rv">1000kg Stainless Steel</span></div>
+      <div class="mc-r"><span class="rl">Scope 1</span><span class="rv rv-a">536.0 kg (63.1%)</span></div>
+      <div class="mc-r"><span class="rl">Scope 2</span><span class="rv rv-b">314.1 kg (36.9%)</span></div>
+      <div class="mc-r"><span class="rl">Total/day</span><span class="rv rv-b">850.1 kg CO₂e</span></div>
+      <div class="mc-r"><span class="rl">Intensity</span><span class="rv rv-g">0.00384 kg/pcs ★</span></div>
+      <div class="mc-r"><span class="rl">LCA Total</span><span class="rv rv-g">2,180 tCO₂e (7yr)</span></div>
+      <div class="mc-r"><span class="rl">Spare parts</span><span class="rv">80/yr · 1200 life</span></div>
+      <div class="mc-r"><span class="rl">Production</span><span class="rv">221,518 pcs</span></div>
+    </div>
+    <div class="mc-bar"><div class="mc-bar-f" style="width:95%;background:var(--blue);"></div></div>
+  </div>
+</div>
+
+<!-- Row 1: Scope donut + machine bar + intensity -->
+<div class="g3">
+  <div class="panel">
+    <div class="pt">Scope 1 vs Scope 2 — Factory</div>
+    <div class="ps">Direct vs indirect emissions share</div>
+    <div class="cw"><canvas id="donut"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="pt">Emissions by Machine</div>
+    <div class="ps">Stacked Scope 1 + 2 (kg CO₂e/day)</div>
+    <div class="cw"><canvas id="machbar"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="pt">Emission Intensity Ranking</div>
+    <div class="ps">kg CO₂e per unit — lower is better</div>
+    <div class="cw"><canvas id="intens"></canvas></div>
+  </div>
+</div>
+
+<!-- Row 2: Energy + scope bars -->
+<div class="g22">
+  <div class="panel">
+    <div class="pt">Energy Profile — All Machines</div>
+    <div class="ps">Electricity + HVAC + Fuel breakdown (kWh)</div>
+    <div class="cw cw-t"><canvas id="energy"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="pt">Scope Breakdown by Machine</div>
+    <div class="ps">kg CO₂e contribution per source</div>
+    <div class="sbars" style="margin-top:6px;">
+      <div style="font-size:9px;color:var(--amber);font-family:var(--mono);letter-spacing:.12em;margin-bottom:4px;">SCOPE 1 — DIESEL COMBUSTION</div>
+      <div class="srow"><div class="sl">Machine 1</div><div class="sbg"><div class="sf" style="width:100%;background:var(--amber);"></div></div><div class="sv" style="color:var(--amber);">536.0 kg</div></div>
+      <div class="srow"><div class="sl">Machine 2</div><div class="sbg"><div class="sf" style="width:100%;background:var(--amber);"></div></div><div class="sv" style="color:var(--amber);">536.0 kg</div></div>
+      <div class="srow"><div class="sl">Machine 3</div><div class="sbg"><div class="sf" style="width:100%;background:var(--amber);"></div></div><div class="sv" style="color:var(--amber);">536.0 kg</div></div>
+      <div style="font-size:9px;color:var(--blue);font-family:var(--mono);letter-spacing:.12em;margin:12px 0 4px;">SCOPE 2 — ELECTRICITY + HVAC</div>
+      <div class="srow"><div class="sl">Machine 1</div><div class="sbg"><div class="sf" style="width:100%;background:var(--blue);"></div></div><div class="sv" style="color:var(--blue);">346.3 kg</div></div>
+      <div class="srow"><div class="sl">Machine 2</div><div class="sbg"><div class="sf" style="width:100%;background:var(--blue);"></div></div><div class="sv" style="color:var(--blue);">346.3 kg</div></div>
+      <div class="srow"><div class="sl">Machine 3</div><div class="sbg"><div class="sf" style="width:90%;background:var(--blue);"></div></div><div class="sv" style="color:var(--blue);">314.1 kg</div></div>
+      <div class="fbox">
+        <span class="fv">E₁</span><span class="fo"> = </span><span class="ft">fuel_L × 2.68 kg/L</span><br>
+        <span class="fv">E₂</span><span class="fo"> = </span><span class="ft">(elec × EF_grid) + (HVAC_kW × hrs × EF_grid)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 3: Daily prod + load + LCA -->
+<div class="g3">
+  <div class="panel">
+    <div class="pt">Daily Production</div>
+    <div class="ps">Units produced per machine per day</div>
+    <div class="cw"><canvas id="prod"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="pt">Average Machine Load</div>
+    <div class="ps">kW per day — Day 1 vs Day 2</div>
+    <div class="cw"><canvas id="load"></canvas></div>
+  </div>
+  <div class="panel">
+    <div class="pt">Lifecycle Assessment — ISO 14040</div>
+    <div class="ps">Real material data · 15yr design / actual lifetimes</div>
+    <div class="lca-tabs">
+      <button class="lca-tab active" onclick="showLCA(1,this)">M-01</button>
+      <button class="lca-tab" onclick="showLCA(2,this)">M-02</button>
+      <button class="lca-tab" onclick="showLCA(3,this)">M-03</button>
+    </div>
+    <div id="lca-content"></div>
+  </div>
+</div>
+
+<!-- Row 4: Insights + AAS + Variables -->
+<div class="g2">
+  <div class="panel">
+    <div class="pt">AI/ML Optimization Insights</div>
+    <div class="ps">Auto-generated sustainability recommendations</div>
+    <div class="ins">
+      <div class="ic ic-h"><div class="it">HIGH · FUEL · ALL MACHINES</div>Diesel = 536 kg CO₂e/day per machine. Switching to HVO (Hydrotreated Vegetable Oil) reduces Scope 1 by up to 90% with zero equipment changes — saving ~482 kg CO₂e/machine/day.</div>
+      <div class="ic ic-h"><div class="it">HIGH · ELECTRICITY · M1 M2</div>39.2% of emissions from grid electricity. Migrating to 100% renewable source reduces Scope 2 by ~82% — est. saving 284 kg CO₂e/machine/day.</div>
+      <div class="ic ic-m"><div class="it">MEDIUM · BENCHMARKING · M2</div>Machine 2 intensity (0.01557 kg/pcs) is 75% higher than Machine 3 benchmark (0.00384 kg/pcs). Root cause: same energy, lower throughput. Target: increase daily output to 90,000+ pcs.</div>
+      <div class="ic ic-m"><div class="it">MEDIUM · MAINTENANCE · M2</div>Machine 2 consumes 400 spare parts/yr vs M3's 80/yr. Higher maintenance carbon (9,929 kg over 18yr). Investigate root cause — potential alignment or lubrication issue.</div>
+      <div class="ic ic-l"><div class="it">LOW · HVAC · ALL</div>HVAC at 70kW × 18h = 1,260 kWh/day. Smart pre-cooling scheduling during off-peak hours could reduce HVAC energy 15–20% with no hardware investment.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="pt">AAS Digital Twin Structure</div>
+    <div class="ps">IEC 63278 Part 2 V3 · Eclipse BaSyx · localhost:8081</div>
+    <div class="aas-tree">
+      <div class="an"><div class="adot" style="background:var(--green);box-shadow:0 0 4px var(--green);"></div><span class="al">Factory_AAS</span><span class="ast">● LIVE</span></div>
+      <div class="ai1"><div class="an cl"><div class="adot" style="background:var(--amber);"></div><span class="al">Factory_Carbon_Submodel</span><span class="ast">7 props</span></div></div>
+      <div class="ai1" style="margin-top:6px;"><div class="an"><div class="adot" style="background:var(--blue);width:10px;height:10px;"></div><span class="al" style="color:var(--blue);">Machine_Cluster_AAS</span></div></div>
+      <div class="ai2"><div class="an cl"><div class="adot" style="background:var(--green);"></div><span class="al">Machine_1_AAS</span><span class="ast">5 SM</span></div></div>
+      <div class="ai2" style="padding-left:50px;"><div class="an"><div class="adot" style="background:var(--purple);width:5px;height:5px;"></div><span class="aid">Nameplate · CarbonEmissions · EnergyProfile · LCA · AI_Prediction</span></div></div>
+      <div class="ai2"><div class="an cl"><div class="adot" style="background:var(--amber);"></div><span class="al">Machine_2_AAS</span><span class="ast">5 SM</span></div></div>
+      <div class="ai2"><div class="an cll"><div class="adot" style="background:var(--blue);"></div><span class="al">Machine_3_AAS ★</span><span class="ast">5 SM</span></div></div>
+      <div style="margin-top:12px;padding:8px;background:var(--s2);border:1px solid var(--border2);border-radius:3px;font-size:9px;font-family:var(--mono);">
+        <span style="color:var(--text3);">PIPELINE: </span><span style="color:var(--green);">Excel→Python→BaSyx→Docker→AAS→Dashboard</span><br>
+        <span style="color:var(--text3);">SHELLS: </span><span style="color:var(--text);">4</span> &nbsp;
+        <span style="color:var(--text3);">SUBMODELS: </span><span style="color:var(--text);">16</span> &nbsp;
+        <span style="color:var(--text3);">PROPERTIES: </span><span style="color:var(--text);">70+</span>
+      </div>
+      <div class="fbox" style="margin-top:8px;">
+        <span style="color:var(--text3);">Standards: GHG Protocol · IPCC AR6 · IEA 2023 · ISO 14040 · IEC 63278</span><br>
+        <span class="fv">EF_Diesel </span><span class="fo">= </span><span class="ft">2.68 kgCO₂e/L (IPCC AR6)</span><br>
+        <span class="fv">EF_Grid   </span><span class="fo">= </span><span class="ft">0.233 kgCO₂e/kWh (IEA 2023 EU)</span><br>
+        <span class="fv">EF_Iron   </span><span class="fo">= </span><span class="ft">1.91 kgCO₂e/kg (World Steel 2023)</span><br>
+        <span class="fv">EF_SS     </span><span class="fo">= </span><span class="ft">6.15 kgCO₂e/kg (ISSF 2023)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Variables Table -->
+<div class="panel" style="margin-bottom:12px;">
+  <div class="pt">Input Variables — All Machines (from Excel + LCA data)</div>
+  <div class="ps">Complete variable list with assumed and measured values used in this assessment</div>
+  <table class="vtable">
+    <thead>
+      <tr><th>#</th><th>Category</th><th>Variable</th><th>Unit</th><th class="vm1">Machine 1</th><th class="vm2">Machine 2</th><th class="vm3">Machine 3</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td class="vl">Machine</td><td>Power Rating (Pi)</td><td class="vl">kW</td><td class="vm1">10</td><td class="vm2">10</td><td class="vm3">4</td><td class="vl">Excel (nameplate)</td></tr>
+      <tr><td>2</td><td class="vl">Machine</td><td>Idle Power (Pu)</td><td class="vl">kW</td><td class="vm1">6</td><td class="vm2">6</td><td class="vm3">2</td><td class="vl">Excel (nameplate)</td></tr>
+      <tr><td>3</td><td class="vl">Operation</td><td>Operating Time (tc)</td><td class="vl">hrs/day</td><td class="vm1">18</td><td class="vm2">18</td><td class="vm3">18</td><td class="vl">Excel (shift data)</td></tr>
+      <tr><td>4</td><td class="vl">Operation</td><td>Idle Time (tidle)</td><td class="vl">hrs/day</td><td class="vm1">6</td><td class="vm2">6</td><td class="vm3">6</td><td class="vl">Excel (shift data)</td></tr>
+      <tr><td>5</td><td class="vl">Energy</td><td>Electricity Consumption</td><td class="vl">kWh/day</td><td class="vm1">216</td><td class="vm2">216</td><td class="vm3">84</td><td class="vl">Excel (meter)</td></tr>
+      <tr><td>6</td><td class="vl">Energy</td><td>Fuel Consumption</td><td class="vl">L/day</td><td class="vm1">200</td><td class="vm2">200</td><td class="vm3">200</td><td class="vl">Excel (fuel log)</td></tr>
+      <tr><td>7</td><td class="vl">Energy</td><td>Fuel Type</td><td class="vl">—</td><td class="vm1">Diesel</td><td class="vm2">Diesel</td><td class="vm3">Diesel</td><td class="vl">Excel</td></tr>
+      <tr><td>8</td><td class="vl">Energy</td><td>HVAC Load</td><td class="vl">kW</td><td class="vm1">70</td><td class="vm2">70</td><td class="vm3">70</td><td class="vl">Excel (20 Tons)</td></tr>
+      <tr><td>9</td><td class="vl">Energy</td><td>Electricity Source</td><td class="vl">—</td><td class="vm1">95% Grid + 5% Gen</td><td class="vm2">95% Grid + 5% Gen</td><td class="vm3">95% Grid + 5% Gen</td><td class="vl">Excel</td></tr>
+      <tr><td>10</td><td class="vl">Production</td><td>Output (design)</td><td class="vl">pcs/day</td><td class="vm1">37,800</td><td class="vm2">37,800</td><td class="vm3">124,200</td><td class="vl">Excel</td></tr>
+      <tr><td>11</td><td class="vl">Production</td><td>OEE %</td><td class="vl">%</td><td class="vm1">95%</td><td class="vm2">95%</td><td class="vm3">94%</td><td class="vl">Excel (6-month avg)</td></tr>
+      <tr><td>12</td><td class="vl">Human</td><td>Dedicated Resources</td><td class="vl">persons</td><td class="vm1">1 Op + 3 Packers</td><td class="vm2">1 Op + 3 Packers</td><td class="vm3">2 Op + 1 Helper</td><td class="vl">Excel</td></tr>
+      <tr><td>13</td><td class="vl">Material</td><td>Packaging Type</td><td class="vl">—</td><td class="vm1">Laminate (PET/MPET/PE)</td><td class="vm2">Laminate (PET/MPET/PE)</td><td class="vm3">Inner Liner + Card Box</td><td class="vl">Excel</td></tr>
+      <tr><td>14</td><td class="vl">LCA</td><td>Machine Weight</td><td class="vl">kg</td><td class="vm1">1,000</td><td class="vm2">1,000</td><td class="vm3">1,000</td><td class="vl">Provided by company</td></tr>
+      <tr><td>15</td><td class="vl">LCA</td><td>Material — Iron</td><td class="vl">%</td><td class="vm1">80%</td><td class="vm2">80%</td><td class="vm3">0%</td><td class="vl">Provided by company</td></tr>
+      <tr><td>16</td><td class="vl">LCA</td><td>Material — Stainless Steel</td><td class="vl">%</td><td class="vm1">20%</td><td class="vm2">20%</td><td class="vm3">100%</td><td class="vl">Provided by company</td></tr>
+      <tr><td>17</td><td class="vl">LCA</td><td>Design Lifetime</td><td class="vl">years</td><td class="vm1">15</td><td class="vm2">15</td><td class="vm3">15</td><td class="vl">Industry standard</td></tr>
+      <tr><td>18</td><td class="vl">LCA</td><td>Actual Lifetime</td><td class="vl">years</td><td class="vm1">21 (+6yr)</td><td class="vm2">18 (+3yr)</td><td class="vm3">7 (−8yr)</td><td class="vl">Provided by company</td></tr>
+      <tr><td>19</td><td class="vl">LCA</td><td>Spare Parts / Year</td><td class="vl">parts</td><td class="vm1">240 / 2,000</td><td class="vm2">400 / 2,000</td><td class="vm3">80 / 1,200</td><td class="vl">Provided by company</td></tr>
+      <tr><td>20</td><td class="vl">Assumed</td><td>Avg Spare Part Weight</td><td class="vl">kg</td><td class="vm1">0.5</td><td class="vm2">0.5</td><td class="vm3">0.5</td><td class="vl">Assumed (industry avg)</td></tr>
+      <tr><td>21</td><td class="vl">Assumed</td><td>Non-recyclable Waste %</td><td class="vl">%</td><td class="vm1">20%</td><td class="vm2">20%</td><td class="vm3">20%</td><td class="vl">Assumed (ISO 14044)</td></tr>
+      <tr><td>22</td><td class="vl">Assumed</td><td>Diesel EF</td><td class="vl">kgCO₂e/L</td><td class="vm1">2.68</td><td class="vm2">2.68</td><td class="vm3">2.68</td><td class="vl">IPCC AR6 (2021)</td></tr>
+      <tr><td>23</td><td class="vl">Assumed</td><td>Grid Electricity EF</td><td class="vl">kgCO₂e/kWh</td><td class="vm1">0.233</td><td class="vm2">0.233</td><td class="vm3">0.233</td><td class="vl">IEA 2023 (EU avg)</td></tr>
+      <tr><td>24</td><td class="vl">Assumed</td><td>Generator EF</td><td class="vl">kgCO₂e/kWh</td><td class="vm1">0.450</td><td class="vm2">0.450</td><td class="vm3">0.450</td><td class="vl">IEA 2023</td></tr>
+      <tr><td>25</td><td class="vl">Assumed</td><td>Iron Embodied EF</td><td class="vl">kgCO₂e/kg</td><td class="vm1">1.91</td><td class="vm2">1.91</td><td class="vm3">—</td><td class="vl">World Steel 2023</td></tr>
+      <tr><td>26</td><td class="vl">Assumed</td><td>Stainless Steel Embodied EF</td><td class="vl">kgCO₂e/kg</td><td class="vm1">6.15</td><td class="vm2">6.15</td><td class="vm3">6.15</td><td class="vl">ISSF 2023</td></tr>
+      <tr><td>27</td><td class="vl">Assumed</td><td>Steel Recycling Credit</td><td class="vl">kgCO₂e/kg</td><td class="vm1">1.46</td><td class="vm2">1.46</td><td class="vm3">1.46</td><td class="vl">Scrap steel industry avg</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  <span>Carbon Emission Assessment — Industry 4.0 Digital Twin Framework</span>
+  <span>GHG Protocol · IPCC AR6 · IEA 2023 · ISO 14040/14044 · IEC 63278 AAS V3</span>
+  <span id="ftime"></span>
+</footer>
+</div>
+
+<script>
+// Clock
+setInterval(()=>{
+  const t=new Date();
+  document.getElementById('clock').textContent=t.toLocaleTimeString('en-GB');
+  document.getElementById('ftime').textContent='Generated: '+t.toLocaleString('en-GB');
+},1000);
+
+// Chart defaults
+Chart.defaults.color='#7bbf7b';
+Chart.defaults.borderColor='#1a3a1a';
+Chart.defaults.font.family="'Share Tech Mono',monospace";
+Chart.defaults.font.size=11;
+const TT={backgroundColor:'#080f08',borderColor:'#1a3a1a',borderWidth:1,titleColor:'#dff5df',bodyColor:'#7bbf7b',padding:10};
+const BO={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:TT}};
+
+// Donut
+new Chart(document.getElementById('donut'),{type:'doughnut',data:{
+  labels:['Scope 1 — Diesel (61.5%)','Scope 2 — Grid+HVAC (38.5%)'],
+  datasets:[{data:[1608,1006.6],backgroundColor:['#ffb300','#00ccff'],borderColor:'#040c04',borderWidth:3,hoverOffset:6}]
+},options:{...BO,cutout:'70%',plugins:{...BO.plugins,legend:{display:true,position:'bottom',labels:{color:'#7bbf7b',padding:14,boxWidth:10}}}}});
+
+// Machine bar
+new Chart(document.getElementById('machbar'),{type:'bar',data:{
+  labels:['M-01','M-02','M-03'],
+  datasets:[
+    {label:'Scope 1',data:[536,536,536],backgroundColor:'#ffb300',borderRadius:3},
+    {label:'Scope 2',data:[346.3,346.3,314.1],backgroundColor:'#00ccff',borderRadius:3},
+  ]
+},options:{...BO,scales:{x:{stacked:true,grid:{color:'#0d180d'}},y:{stacked:true,grid:{color:'#0d180d'},ticks:{callback:v=>v+'kg'}}},
+plugins:{...BO.plugins,legend:{display:true,position:'top',labels:{color:'#7bbf7b',padding:10,boxWidth:8}}}}});
+
+// Intensity
+new Chart(document.getElementById('intens'),{type:'bar',data:{
+  labels:['M-01','M-02 ▲','M-03 ★'],
+  datasets:[{data:[0.01233,0.01557,0.00384],backgroundColor:['#ffb300','#ff2244','#00ff41'],borderRadius:4}]
+},options:{...BO,indexAxis:'y',scales:{x:{grid:{color:'#0d180d'},ticks:{callback:v=>v.toFixed(4)}},y:{grid:{color:'transparent'}}}}});
+
+// Energy
+new Chart(document.getElementById('energy'),{type:'bar',data:{
+  labels:['M-01','M-02','M-03'],
+  datasets:[
+    {label:'Grid Elec',data:[205.2,205.2,79.8],backgroundColor:'#00ccff',borderRadius:2},
+    {label:'Generator',data:[10.8,10.8,4.2],backgroundColor:'#006690',borderRadius:2},
+    {label:'HVAC',data:[1260,1260,1260],backgroundColor:'#004455',borderRadius:2},
+    {label:'Fuel (L)',data:[200,200,200],backgroundColor:'#ff8c00',borderRadius:2},
+  ]
+},options:{...BO,scales:{x:{stacked:true,grid:{color:'#0d180d'}},y:{stacked:true,grid:{color:'#0d180d'}}},
+plugins:{...BO.plugins,legend:{display:true,position:'top',labels:{color:'#7bbf7b',padding:8,boxWidth:8}}}}});
+
+// Production
+new Chart(document.getElementById('prod'),{type:'bar',data:{
+  labels:['Day 1','Day 2'],
+  datasets:[
+    {label:'M-01',data:[36193,35372],backgroundColor:'#00ff41',borderRadius:2},
+    {label:'M-02',data:[26129,30539],backgroundColor:'#ffb300',borderRadius:2},
+    {label:'M-03',data:[107964,113554],backgroundColor:'#00ccff',borderRadius:2},
+  ]
+},options:{...BO,scales:{x:{grid:{color:'#0d180d'}},y:{grid:{color:'#0d180d'},ticks:{callback:v=>(v/1000).toFixed(0)+'k'}}},
+plugins:{...BO.plugins,legend:{display:true,position:'top',labels:{color:'#7bbf7b',padding:8,boxWidth:8}}}}});
+
+// Load
+new Chart(document.getElementById('load'),{type:'line',data:{
+  labels:['Day 1','Day 2'],
+  datasets:[
+    {label:'M-01',data:[9.378,10.005],borderColor:'#00ff41',backgroundColor:'rgba(0,255,65,0.08)',borderWidth:2,pointRadius:5,fill:true,tension:.3},
+    {label:'M-02',data:[10.088,10.002],borderColor:'#ffb300',backgroundColor:'rgba(255,179,0,0.08)',borderWidth:2,pointRadius:5,fill:true,tension:.3},
+    {label:'M-03',data:[7.710,8.042],borderColor:'#00ccff',backgroundColor:'rgba(0,204,255,0.08)',borderWidth:2,pointRadius:5,fill:true,tension:.3},
+  ]
+},options:{...BO,scales:{x:{grid:{color:'#0d180d'}},y:{grid:{color:'#0d180d'},ticks:{callback:v=>v.toFixed(1)+'kW'}}},
+plugins:{...BO.plugins,legend:{display:true,position:'top',labels:{color:'#7bbf7b',padding:8,boxWidth:8}}}}});
+
+// LCA data
+const LCA={
+  1:{mat:'800kg Iron (1.91) + 200kg SS (6.15)',emb:2758,ops:6762462,maint:6950,disp:0,total:6772170,yr:21,design:15,extra:'+6yr beyond design ✓',recycle:'53.0%'},
+  2:{mat:'800kg Iron (1.91) + 200kg SS (6.15)',emb:2758,ops:5796396,maint:9929,disp:0,total:5809083,yr:18,design:15,extra:'+3yr beyond design ✓',recycle:'53.0%'},
+  3:{mat:'1000kg Stainless Steel (6.15)',emb:6150,ops:2171911,maint:1722,disp:0,total:2179783,yr:7,design:15,extra:'−8yr short of design ⚠',recycle:'23.7%'},
+};
+
+function showLCA(m,el){
+  document.querySelectorAll('.lca-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const d=LCA[m], tot=d.emb+d.ops+d.maint;
+  const epc=(d.emb/tot*100).toFixed(1), opc=(d.ops/tot*100).toFixed(1), mpc=(d.maint/tot*100).toFixed(1);
+  const exColor=d.extra.includes('⚠')?'var(--red)':'var(--green)';
+  document.getElementById('lca-content').innerHTML=`
+    <div class="lca-row"><span class="lca-l">Material</span><span class="lca-v" style="font-size:10px;">${d.mat}</span></div>
+    <div class="lca-row"><span class="lca-l">Embodied (${epc}%)</span><span class="lca-v">${(d.emb/1000).toFixed(3)} tCO₂e</span></div>
+    <div class="lca-bar"><div class="lca-bf" style="width:${epc<0.2?0.5:epc}%;background:var(--purple);"></div></div>
+    <div class="lca-row"><span class="lca-l">Operational (${opc}%)</span><span class="lca-v" style="color:var(--red);">${(d.ops/1000).toFixed(1)} tCO₂e</span></div>
+    <div class="lca-bar"><div class="lca-bf" style="width:99%;background:var(--red);"></div></div>
+    <div class="lca-row"><span class="lca-l">Maintenance (${mpc}%)</span><span class="lca-v" style="color:var(--amber);">${(d.maint/1000).toFixed(3)} tCO₂e</span></div>
+    <div class="lca-bar"><div class="lca-bf" style="width:${Math.max(0.5,parseFloat(mpc))}%;background:var(--amber);"></div></div>
+    <div class="lca-row"><span class="lca-l">Disposal</span><span class="lca-v" style="color:var(--green);">0 kg — fully recycled ✓</span></div>
+    <div style="margin-top:8px;padding:8px;background:var(--s2);border:1px solid var(--border2);border-radius:3px;font-family:var(--mono);font-size:10px;">
+      <span style="color:var(--text3);">TOTAL (${d.yr}yr actual): </span><span style="color:var(--green);font-weight:700;">${(d.total/1000).toFixed(2)} tCO₂e</span>
+      &nbsp;|&nbsp;<span style="color:var(--text3);">Recyclability: </span><span style="color:var(--green);">${d.recycle}</span>
+    </div>
+    <div style="margin-top:6px;font-size:10px;font-family:var(--mono);">
+      <span style="color:var(--text3);">Design: ${d.design}yr &nbsp; Actual: ${d.yr}yr &nbsp; </span>
+      <span style="color:${exColor};">${d.extra}</span>
+    </div>`;
+}
+showLCA(1,document.querySelector('.lca-tab'));
+</script>
+</body>
+</html>
